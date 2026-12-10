@@ -33,3 +33,9 @@ td.dt-nowrap { white-space: nowrap; }
 .msg.assistant p:last-child { margin-bottom: 0; }
 .msg.thinking { color: #6c757d; font-style: italic; }
 .msg.error { background: #fff4f2; border: 1px solid #f3c2b8; }
+
+/* cookie banner */
+#consent { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 1080; max-width: 46rem; margin: 0 auto;
+  background: #fff; border: 1px solid #d8dde3; border-radius: .5rem; box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.15); padding: .9rem 1rem; }
+#consent p { margin: 0 0 .6rem; font-size: .95rem; }
+#consent .btn { min-width: 9rem; }

@@ -26,6 +26,53 @@ function track(type, detail = "") {
     navigator.sendBeacon(D.meta.worker_url.replace(/\/$/, "") + "/event",
       JSON.stringify({ sid: SID, type, detail: String(detail).slice(0, 300) }));
   } catch (e) { /* never break the page for analytics */ }
+  if (type !== "page_view") gaEvent(type, { detail: String(detail).slice(0, 100) });
+}
+
+/* ------------------------------------------- Google Analytics (opt-in)
+   Loaded only after the visitor accepts analytics cookies in the banner; the
+   choice is kept in localStorage. Nothing is sent to Google before that. */
+const GA_ID = "G-DZ5EXKNRVW";
+const CONSENT_KEY = "tc-analytics-consent";
+let gaOn = false;
+function getConsent() { try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return null; } }
+function setConsent(v) { try { localStorage.setItem(CONSENT_KEY, v); } catch (e) { } }
+function startGA() {
+  if (gaOn) return; gaOn = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  gtag("js", new Date());
+  gtag("config", GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  const s = document.createElement("script");
+  s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+  document.head.appendChild(s);
+}
+function gaEvent(name, params) { try { if (gaOn && window.gtag) gtag("event", name, params); } catch (e) { } }
+function removeGACookies() {
+  const host = location.hostname;
+  document.cookie.split(";").map(c => c.split("=")[0].trim()).filter(n => /^_ga/.test(n)).forEach(n => {
+    [";path=/", `;path=/;domain=${host}`, `;path=/;domain=.${host}`].forEach(d => { document.cookie = `${n}=;expires=Thu, 01 Jan 1970 00:00:00 GMT${d}`; });
+  });
+}
+function showConsent() {
+  if (document.getElementById("consent")) return;
+  const el = document.createElement("div");
+  el.id = "consent"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Cookie choice");
+  el.innerHTML = `<p>May this site use <b>Google Analytics cookies</b> to count visits and see which parts are used? They are set only if you accept. Questions typed in the chat are never sent to Google. An anonymous usage log without cookies runs either way (see About).</p>
+    <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" id="consent-yes">Accept analytics cookies</button>
+    <button class="btn btn-outline-secondary btn-sm" id="consent-no">Decline</button></div>`;
+  document.body.appendChild(el);
+  document.getElementById("consent-yes").onclick = () => { setConsent("granted"); el.remove(); track("consent", "granted"); startGA(); };
+  document.getElementById("consent-no").onclick = () => {
+    const was = gaOn; setConsent("denied"); el.remove(); track("consent", "denied");
+    if (was) { window["ga-disable-" + GA_ID] = true; removeGACookies(); location.reload(); }
+  };
+}
+function initConsent() {
+  const c = getConsent();
+  if (c === "granted") startGA(); else if (c !== "denied") showConsent();
+  const link = document.getElementById("cookie-settings");
+  if (link) link.addEventListener("click", e => { e.preventDefault(); showConsent(); });
 }
 let S = { filters: {}, yearFrom: null, yearTo: null, clicked: {} };
 
@@ -476,6 +523,7 @@ async function ask(q) {
   addMsg("user", esc(q));
   chat.history.push({ role: "user", content: q });
   const wait = addMsg("assistant", "Running the analyses…", "thinking");
+  const t0 = performance.now();
   try {
     const r = await fetch(D.meta.worker_url.replace(/\/$/, "") + "/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -483,12 +531,14 @@ async function ask(q) {
     });
     const j = await r.json().catch(() => ({ error: `The question box answered with status ${r.status}.` }));
     wait.remove();
-    if (!r.ok || j.error) { chat.history.pop(); addMsg("assistant", esc(j.error || "Sorry, something went wrong."), "error"); return; }
+    if (!r.ok || j.error) { gaEvent("chat_error", { detail: String(r.status) }); chat.history.pop(); addMsg("assistant", esc(j.error || "Sorry, something went wrong."), "error"); return; }
     chat.asked++; chat.tokensIn += j.usage?.input_tokens || 0; chat.tokensOut += j.usage?.output_tokens || 0;
     chat.history.push({ role: "assistant", content: j.reply });
     addMsg("assistant", md(j.reply));
     addAudit(j.tools || []);
     updateQuota();
+    gaEvent("chat_question", { turn: chat.asked, plain: document.getElementById("plain").checked ? "on" : "off",
+      tools: (j.tools || []).map(t => t.name).join(", ").slice(0, 100), seconds: Math.round((performance.now() - t0) / 1000) });
   } catch (e) {
     wait.remove(); chat.history.pop();
     addMsg("assistant", "Sorry, the question box could not be reached. Please try again in a moment.", "error");
@@ -515,6 +565,7 @@ function initChat() {
   const [studies, countries, id, scr, ta, fta, ft, meta] = await Promise.all(
     ["studies", "author_countries", "identified", "screened", "excluded_ta", "assessed", "excluded_ft", "meta"].map(f => loadJSON(f + ".json")));
   D = { studies, countries, lists: { id, scr, ta, fta, ft }, meta };
+  initConsent();
   track("page_view", `referrer = ${document.referrer ? new URL(document.referrer).hostname : "direct"}; width = ${window.innerWidth}`);
   document.querySelectorAll('[data-bs-toggle="tab"]').forEach(b => b.addEventListener("shown.bs.tab", () => track("tab_view", b.textContent.trim())));
   initPrisma();

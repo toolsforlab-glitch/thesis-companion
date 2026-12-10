@@ -286,7 +286,7 @@ async function takeQuota(env) {
 // ---- anonymous usage log (D1 binding LOG; skipped if absent) ----------------
 // No cookies, names or IP addresses: a random visit id made by the page, the
 // event, and the country Cloudflare reports for the request.
-const EVENT_TYPES = new Set(["page_view", "tab_view", "prisma_click", "list_view", "column_filter", "explore_filter",
+const EVENT_TYPES = new Set(["page_view", "consent", "tab_view", "prisma_click", "list_view", "column_filter", "explore_filter",
   "year_range", "filters_reset", "chart_click", "table_select", "export", "plain_toggle", "figure_hover"]);
 const clean = (x, n) => String(x ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").slice(0, n);  // keeps line breaks
 const validSid = x => typeof x === "string" && /^[A-Za-z0-9-]{4,40}$/.test(x) ? x : null;
