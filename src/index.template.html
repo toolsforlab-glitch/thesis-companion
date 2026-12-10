@@ -1,0 +1,141 @@
+<!-- Page body of the thesis companion. build_static.R fills the {{...}} slots
+     (the three method figures and a few counts) and writes docs/index.html. -->
+<nav class="navbar navbar-expand-lg bg-body border-bottom sticky-top">
+  <div class="container-fluid">
+    <span class="navbar-brand">AI and knowledge management in manufacturing: thesis companion</span>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav nav-underline" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-review" type="button" role="tab">How the review was done</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-explore" type="button" role="tab">Explore</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-ask" type="button" role="tab">Ask the corpus</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-about" type="button" role="tab">About</button></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="tab-content container-fluid py-3">
+
+<!-- ======================= How the review was done ======================= -->
+<section class="tab-pane fade show active" id="tab-review" role="tabpanel">
+
+  <div class="card mb-3"><div class="card-header">Reporting standards strategy</div><div class="card-body">
+    <p>A systematic review has to report what it did in enough detail for readers to judge and repeat it. This figure shows which reporting standards this review follows, and for which part of the work.</p>
+    <ul>
+      <li><b>Left column: ENTREQ</b> (Enhancing Transparency in Reporting the Synthesis of Qualitative Research) is the governing standard. Its 21 items are grouped in five domains, from the introduction to the synthesis of findings.</li>
+      <li><b>Middle column: complementary instruments.</b> Where ENTREQ asks what must be reported but not how to do it, a specialised instrument fills the gap: PRISMA 2020 for the search and study-selection flow (shown in the flow diagram below); the MMAT (Mixed Methods Appraisal Tool) for appraising each primary study according to its design; thematic synthesis for coding the findings into descriptive and analytical themes, and GRADE-CERQual for judging how much confidence each synthesised finding deserves. Domains 1 and 2 need no extra instrument (dashed boxes).</li>
+      <li><b>Right column: GUIDE-LLM</b> governs how the use of generative AI is reported. Wherever generative AI supported a stage (record preparation and study selection, appraisal, coding and analysis), its use is reported under GUIDE-LLM, while the researcher remains responsible for every decision.</li>
+    </ul>
+    <p class="small text-muted mb-1">Read each row from left to right: domain, then instrument, then GenAI reporting. Hover over a box for details. Thesis Figure 2.14 (author's own work).</p>
+    <div class="fig">{{FIG_REPORTING}}</div>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-header">Selection of studies (PRISMA 2020 flow diagram)</div><div class="card-body">
+    <p class="small text-muted mb-1">Hover over a box for the full breakdown. Every blue line is a link: click it to list its records in the table below. The first line of a box lists the whole box; the lines under it list one criterion or source each. Adapted from the PRISMA 2020 template for databases and registers; citation searching was withdrawn, so there is no branch for other methods.</p>
+    <div class="fig" id="fig-prisma">{{FIG_PRISMA}}</div>
+    <p class="small text-muted mb-0">Counts as reported in the thesis, chapter 2. Of the 595 records screened, 177 (29.7%) reached full text and 92 reports (15.5%) were included.</p>
+  </div></div>
+
+  <div class="card mb-3" id="records-card"><div class="card-header">Records behind the flow</div><div class="card-body">
+    <p class="small text-muted mb-1">Click a line in the diagram, or choose a list here. Each table can be filtered, searched and exported.</p>
+    <div id="prisma-lists" class="mb-2"></div>
+    <div id="prisma-caption" class="caption-filter"></div>
+    <table id="prisma-table" class="table table-sm table-striped w-100"></table>
+    <p class="small text-muted mb-0">Records are counted as source records up to deduplication (one row per database export), then as prepared records (R numbers). Included reports (92) and included studies (91) differ by one: R0191 and R0355 report the same study, merged as S-R0191.</p>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-header">Overlap between the databases (final query)</div><div class="card-body">
+    <div class="row">
+      <div class="col-lg-7"><div class="fig">{{FIG_OVERLAP}}</div></div>
+      <div class="col-lg-5">
+        <p>Each record is counted once after deduplication, so the three regions add up to 605 distinct records (311 + 231 + 63). Circle and overlap areas are drawn in proportion to the counts.</p>
+        <ul>
+          <li>42.6% of the Scopus records were also retrieved by Web of Science (231 of 542).</li>
+          <li>78.6% of the Web of Science records were also retrieved by Scopus (231 of 294).</li>
+          <li>Each database contributed records the other did not: 311 from Scopus alone and 63 from Web of Science alone.</li>
+        </ul>
+        <p class="small text-muted mb-0">Web of Science exported 295 records, but R0292 appeared twice (its 2023 online version and its 2025 issue version, same DOI), so the overlap uses the 294 distinct records. The 9 records of the supplementary database search are not part of this comparison.</p>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ================================ Explore ================================ -->
+<section class="tab-pane fade" id="tab-explore" role="tabpanel">
+  <div class="row g-3">
+    <aside class="col-lg-3">
+      <div class="card"><div class="card-body" id="filters">
+        <div id="filter-controls"></div>
+        <button id="reset" class="btn btn-sm btn-outline-secondary mt-2">Clear all filters</button>
+        <hr>
+        <p class="small text-muted mb-0">Click a bar, tile or dot to list its studies below. Click it again to clear.</p>
+      </div></div>
+    </aside>
+    <div class="col-lg-9">
+      <div class="card mb-3"><div class="card-header">What the current selection shows</div><div class="card-body">
+        <p id="description" class="mb-1"></p>
+        <p class="small text-muted mb-0">Generated from fixed templates, not by an AI model.</p>
+      </div></div>
+      <div class="row g-3 mb-3">
+        <div class="col-xl-6"><div class="card h-100"><div class="card-header">How AI enters the study, by highest system status (primary studies)</div><div class="card-body"><div id="ch-ai" class="chart"></div></div></div></div>
+        <div class="col-xl-6"><div class="card h-100"><div class="card-header">Studies per year, by design</div><div class="card-body"><div id="ch-trend" class="chart"></div></div></div></div>
+        <div class="col-xl-6"><div class="card h-100"><div class="card-header">Countries of author affiliation (top 15)</div><div class="card-body"><div id="ch-countries" class="chart"></div></div></div></div>
+        <div class="col-xl-6"><div class="card h-100"><div class="card-header">Journal quartile (SJR 2025)</div><div class="card-body"><div id="ch-quartile" class="chart"></div></div></div></div>
+      </div>
+      <div class="card mb-3"><div class="card-header" id="table-title">Studies</div><div class="card-body">
+        <table id="studies-table" class="table table-sm table-striped w-100"></table>
+      </div></div>
+      <div class="card mb-3"><div class="card-header">Selected studies</div><div class="card-body" id="selected-details">
+        <p class="small text-muted mb-0">Click one or more rows to see their details here. Column filters, search and buttons above work on top of the sidebar filters and figure clicks.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Ask the corpus ============================ -->
+<section class="tab-pane fade" id="tab-ask" role="tabpanel">
+  <div class="row g-3">
+    <aside class="col-lg-3">
+      <div class="card"><div class="card-body">
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="plain">
+          <label class="form-check-label" for="plain">Plain-language answers</label>
+        </div>
+        <p class="small mb-1" id="quota"></p>
+        <h6 class="mt-3">Analyses Claude ran</h6>
+        <p class="small text-muted">Every number in an answer comes from one of these analyses. Claude chooses the analysis; the code computes the result.</p>
+        <ol id="audit" class="small ps-3"><li class="text-muted list-unstyled">None yet.</li></ol>
+      </div></div>
+    </aside>
+    <div class="col-lg-9">
+      <div class="card chat-card"><div class="card-body d-flex flex-column">
+        <div id="chat-log" class="flex-grow-1"></div>
+        <form id="chat-form" class="d-flex gap-2 mt-2">
+          <textarea id="chat-input" class="form-control" rows="2" maxlength="1500" placeholder="Ask about the studies, or about how the review was done..."></textarea>
+          <button class="btn btn-primary" type="submit" id="chat-send">Ask</button>
+        </form>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================= About ================================= -->
+<section class="tab-pane fade" id="tab-about" role="tabpanel">
+  <div class="card"><div class="card-body">
+    <h4>About this companion</h4>
+    <p>This page accompanies the PhD thesis. It lets readers explore the corpus of the systematic literature review and ask questions about it in plain language.</p>
+    <ul>
+      <li>Unit: one row per study. Two reports of the same study (R0191 and R0355) appear once, as S-R0191, so a few bibliographic counts differ by one from the report-level counts in the thesis.</li>
+      <li>Author countries are whole-counted: a study counts once in each country where at least one author is affiliated, as Scopus records it.</li>
+      <li>Not yet included: quality appraisal ratings, extracted findings and synthesis results. Until they are added, the context fields of the 16 primary studies in the re-test sample read 'Withheld until re-test'.</li>
+      <li>Questions are answered by Claude (model <code>{{MODEL}}</code>, Anthropic) using a fixed menu of analyses and a search over the thesis text. Answers may contain errors; the thesis is the reference.</li>
+      <li>Searchable thesis text: chapter 2 and appendices A to J ({{N_PASSAGES}} passages). Held back: {{WITHHELD}}.</li>
+      <li>The site is a set of static pages on GitHub Pages; the question box runs on a Cloudflare Worker. Source: <a href="https://github.com/toolsforlab-glitch/thesis-companion">github.com/toolsforlab-glitch/thesis-companion</a>.</li>
+    </ul>
+    <p class="small text-muted mb-0">{{EXPORT_INFO}}</p>
+  </div></div>
+</section>
+</main>

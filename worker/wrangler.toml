@@ -1,0 +1,16 @@
+# Cloudflare Worker for the thesis companion's question box.
+# Deploy: npx wrangler deploy   ·   key: npx wrangler secret put ANTHROPIC_API_KEY (or the dashboard)
+name = "thesis-companion"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+MODEL = "claude-haiku-5-5"
+DAILY_LIMIT = "200"
+ALLOWED_ORIGINS = "https://toolsforlab-glitch.github.io,http://127.0.0.1:8765,http://localhost:8765"
+
+# Daily question counter (Workers KV). The id is filled in after
+# `npx wrangler kv namespace create USAGE`.
+# [[kv_namespaces]]
+# binding = "USAGE"
+# id = ""

@@ -1,0 +1,35 @@
+/* Thesis companion: look of the former Shiny app (Bootstrap 5, Source Sans 3, accent #3B6FB6). */
+:root { --accent: #3B6FB6; --ink: #222222; }
+body { font-family: "Source Sans 3", system-ui, sans-serif; color: var(--ink); background: #f7f8fa; }
+.btn-primary { --bs-btn-bg: var(--accent); --bs-btn-border-color: var(--accent); --bs-btn-hover-bg: #2f5b97; --bs-btn-hover-border-color: #2f5b97; }
+.navbar-brand { font-weight: 600; font-size: 1.05rem; white-space: normal; }
+.nav-underline .nav-link { font-size: .95rem; }
+.nav-underline .nav-link.active { color: var(--ink); border-bottom-color: var(--accent); }
+.card { border-radius: .5rem; }
+.card-header { background: #fff; font-weight: 600; font-size: .95rem; }
+.fig { width: 100%; }
+.fig svg text { font-family: "Liberation Sans", Arial, Helvetica, sans-serif !important; }
+#fig-prisma [data-id] { cursor: pointer; }
+.colfilters .form-label { font-weight: 600; }
+.fig .girafe_container_std, .fig .html-widget { width: 100% !important; height: auto !important; }
+.chart { width: 100%; min-height: 260px; }
+.caption-filter { color: #1F3F73; font-size: .9rem; margin: .25rem 0; min-height: 1.2em; }
+#prisma-lists .form-check { margin-right: 1rem; }
+table.dataTable { font-size: .875rem; }
+td.dt-nowrap { white-space: nowrap; }
+.filter-label { font-size: .85rem; font-weight: 600; margin: .6rem 0 .2rem; }
+.ts-wrapper.multi .ts-control > div { font-size: .8rem; }
+.year-range { display: flex; gap: .5rem; align-items: center; }
+.year-range select { width: auto; }
+/* chat */
+.chat-card .card-body { min-height: 70vh; }
+#chat-log { overflow-y: auto; max-height: 62vh; padding-right: .25rem; }
+.msg { border-radius: .5rem; padding: .6rem .8rem; margin-bottom: .6rem; max-width: 95%; }
+.msg.user { background: #e8eef7; margin-left: auto; white-space: pre-wrap; }
+.msg.assistant { background: #fff; border: 1px solid #e3e6ea; }
+.msg.assistant table { font-size: .875rem; margin: .4rem 0; border-collapse: collapse; }
+.msg.assistant th, .msg.assistant td { border: 1px solid #d8dde3; padding: .2rem .45rem; }
+.msg.assistant th { background: #f1f3f6; }
+.msg.assistant p:last-child { margin-bottom: 0; }
+.msg.thinking { color: #6c757d; font-style: italic; }
+.msg.error { background: #fff4f2; border: 1px solid #f3c2b8; }

@@ -1,0 +1,8 @@
+# never commit keys or local tool state
+.dev.vars
+.env
+*.Renviron
+node_modules/
+.wrangler/
+# generated before each deploy by build-data.mjs
+worker/src/data.js
