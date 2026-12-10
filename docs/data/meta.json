@@ -1,1 +1,1 @@
-{"worker_url":"","model":"claude-haiku-5-5","max_questions":15,"price_in":0.1,"price_out":0.5}
+{"worker_url":"https://thesis-companion.tools-for-lab.workers.dev","model":"claude-haiku-5-5","max_questions":15,"price_in":0.1,"price_out":0.5}

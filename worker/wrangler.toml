@@ -9,8 +9,7 @@ MODEL = "claude-haiku-5-5"
 DAILY_LIMIT = "200"
 ALLOWED_ORIGINS = "https://toolsforlab-glitch.github.io,http://127.0.0.1:8765,http://localhost:8765"
 
-# Daily question counter (Workers KV). The id is filled in after
-# `npx wrangler kv namespace create USAGE`.
-# [[kv_namespaces]]
-# binding = "USAGE"
-# id = ""
+# Daily question counter (Workers KV), created with `npx wrangler kv namespace create USAGE`.
+[[kv_namespaces]]
+binding = "USAGE"
+id = "1aebf35f781b4c82afe7e1076bf6e52f"
