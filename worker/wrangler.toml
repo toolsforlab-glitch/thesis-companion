@@ -3,6 +3,8 @@
 name = "thesis-companion"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+# keep variables and secrets added in the Cloudflare dashboard when deploying
+keep_vars = true
 
 [vars]
 MODEL = "claude-haiku-5-5"
