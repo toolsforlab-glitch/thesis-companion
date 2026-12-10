@@ -13,3 +13,9 @@ ALLOWED_ORIGINS = "https://toolsforlab-glitch.github.io,http://127.0.0.1:8765,ht
 [[kv_namespaces]]
 binding = "USAGE"
 id = "1aebf35f781b4c82afe7e1076bf6e52f"
+
+# Anonymous usage log (Cloudflare D1): tables events and chat_log.
+[[d1_databases]]
+binding = "LOG"
+database_name = "thesis-companion-log"
+database_id = "768ba090-46a5-4f67-9a4e-5b38576e2050"

@@ -283,24 +283,64 @@ async function takeQuota(env) {
   return { ok: true, remaining: limit - used - 1 };
 }
 
+// ---- anonymous usage log (D1 binding LOG; skipped if absent) ----------------
+// No cookies, names or IP addresses: a random visit id made by the page, the
+// event, and the country Cloudflare reports for the request.
+const EVENT_TYPES = new Set(["page_view", "tab_view", "prisma_click", "list_view", "column_filter", "explore_filter",
+  "year_range", "filters_reset", "chart_click", "table_select", "export", "plain_toggle", "figure_hover"]);
+const clean = (x, n) => String(x ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").slice(0, n);  // keeps line breaks
+const validSid = x => typeof x === "string" && /^[A-Za-z0-9-]{4,40}$/.test(x) ? x : null;
+
+async function logEvent(env, ev, country) {
+  if (!env.LOG) return;
+  await env.LOG.prepare("INSERT INTO events (ts, sid, type, detail, country) VALUES (?, ?, ?, ?, ?)")
+    .bind(new Date().toISOString(), ev.sid, ev.type, ev.detail, country).run();
+}
+async function logChat(env, row) {
+  if (!env.LOG) return;
+  await env.LOG.prepare(`INSERT INTO chat_log (ts, sid, question, answer, tools, plain, turn, tokens_in, tokens_out, ms, status, model, country)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(new Date().toISOString(), row.sid, row.question, row.answer, row.tools,
+    row.plain, row.turn, row.tokens_in, row.tokens_out, row.ms, row.status, row.model, row.country).run();
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const cors = corsHeaders(req, env);
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (req.method === "GET" && url.pathname === "/health")
       return json({ ok: true, model: env.MODEL || MODEL_DEFAULT, studies: STUDIES.length, passages: THESIS.chunks.length, key: Boolean(env.ANTHROPIC_API_KEY) }, 200, cors);
+    const country = clean(req.cf?.country, 8);
+    if (req.method === "POST" && url.pathname === "/event") {
+      // sent with navigator.sendBeacon as text/plain, so no CORS preflight
+      try {
+        const e = JSON.parse((await req.text()).slice(0, 2000));
+        const sid = validSid(e.sid);
+        if (sid && EVENT_TYPES.has(e.type)) ctx.waitUntil(logEvent(env, { sid, type: e.type, detail: clean(e.detail, 300) }, country));
+      } catch { /* ignore malformed events */ }
+      return new Response(null, { status: 204, headers: cors });
+    }
     if (req.method !== "POST" || url.pathname !== "/chat") return json({ error: "Not found" }, 404, cors);
     if (!env.ANTHROPIC_API_KEY) return json({ error: "The question box is not available right now." }, 503, cors);
     let body;
     try { body = await req.json(); } catch { return json({ error: "Bad request." }, 400, cors); }
     if (!validMessages(body.messages)) return json({ error: "That question could not be sent. Please shorten it or reload the page." }, 400, cors);
     const q = await takeQuota(env);
-    if (!q.ok) return json({ error: "The question box has reached its daily limit. Please come back tomorrow; the Explore tab still works." }, 429, cors);
+    if (!q.ok) {
+      ctx.waitUntil(logEvent(env, { sid: validSid(body.sid) || "unknown", type: "chat_limit", detail: "daily limit reached" }, country).catch(() => {}));
+      return json({ error: "The question box has reached its daily limit. Please come back tomorrow; the Explore tab still works." }, 429, cors);
+    }
+    const t0 = Date.now();
+    const base = { sid: validSid(body.sid), question: clean(body.messages[body.messages.length - 1].content, 1500),
+      plain: body.plain ? 1 : 0, turn: Math.ceil(body.messages.length / 2), country, model: env.MODEL || MODEL_DEFAULT };
     try {
       const out = await answer(env, body.messages, Boolean(body.plain));
+      ctx.waitUntil(logChat(env, { ...base, answer: clean(out.reply, 20000), status: "ok", ms: Date.now() - t0,
+        tools: JSON.stringify(out.tools), tokens_in: out.usage.input_tokens, tokens_out: out.usage.output_tokens }).catch(() => {}));
       return json({ ...out, remaining_today: q.remaining }, 200, cors);
     } catch (e) {
+      ctx.waitUntil(logChat(env, { ...base, answer: clean(e.message || e, 300), status: "error", ms: Date.now() - t0,
+        tools: "[]", tokens_in: 0, tokens_out: 0 }).catch(() => {}));
       return json({ error: "Sorry, something went wrong while answering. Please try again." , detail: String(e.message || e).slice(0, 200) }, 502, cors);
     }
   }

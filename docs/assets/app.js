@@ -14,6 +14,19 @@ const STATUS_ORDER = ["Proposed only", "Evaluated without routine deployment",
 const WITHHELD = "Withheld until re-test";
 
 let D = {};             // studies, countries, lists, meta
+
+/* ------------------------------------------------- anonymous usage log
+   Each page load gets a random visit id (kept in memory only: no cookie, no
+   storage). Events go to the Worker, which stores them with the country. */
+const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g, "").slice(0, 16);
+let quietFilters = false;   // true while the code itself sets a filter
+function track(type, detail = "") {
+  try {
+    if (!D.meta || !D.meta.worker_url) return;
+    navigator.sendBeacon(D.meta.worker_url.replace(/\/$/, "") + "/event",
+      JSON.stringify({ sid: SID, type, detail: String(detail).slice(0, 300) }));
+  } catch (e) { /* never break the page for analytics */ }
+}
 let S = { filters: {}, yearFrom: null, yearTo: null, clicked: {} };
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -117,6 +130,7 @@ function makeTable(el, rows, cols, opts = {}) {
     select: opts.select || false,
     order: []
   });
+  dt.on("buttons-action", (e, button) => track("export", `${$t.attr("id")}: ${button.text()}`));
   cols.forEach((c, i) => {
     if (!c.factor) return;
     const vals = uniq(rows.map(r => r[c.data] ?? "")).sort();
@@ -126,13 +140,16 @@ function makeTable(el, rows, cols, opts = {}) {
     $f.append($col);
     $col.find("select").on("change", function () {
       const v = this.value;
+      if (!quietFilters) track("column_filter", `${$t.attr("id")}: ${c.title} = ${v || "All"}`);
       dt.column(i).search(v ? "^" + $.fn.dataTable.util.escapeRegex(v) + "$" : "", true, false).draw();
     });
   });
   return dt;
 }
 function setColumnFilter(dt, colData, value) {
+  quietFilters = true;
   $("#" + $(dt.table().node()).attr("id") + "-filters").find(`select[data-col="${colData}"]`).val(value).trigger("change");
+  quietFilters = false;
 }
 
 /* ------------------------------------------------- PRISMA record lists */
@@ -199,6 +216,7 @@ document.addEventListener("click", e => {
   if (t) window.prismaClick(t.getAttribute("data-id"));
 });
 window.prismaClick = function (key) {
+  track("prisma_click", key);
   let which, what = "all";
   if (key.includes(":")) { which = key.split(":")[0]; what = key.slice(which.length + 1); }
   else which = BOX_LIST[key];
@@ -215,7 +233,7 @@ function initPrisma() {
   box.innerHTML = Object.entries(LISTS).map(([k, L]) => `<div class="form-check form-check-inline">
     <input class="form-check-input" type="radio" name="plist" id="pl-${k}" value="${k}">
     <label class="form-check-label small" for="pl-${k}">${esc(L.label)}</label></div>`).join("");
-  box.addEventListener("change", e => showList(e.target.value));
+  box.addEventListener("change", e => { track("list_view", e.target.value); showList(e.target.value); });
   showList("ta");
 }
 
@@ -236,12 +254,14 @@ function initFilters() {
     : `<div class="filter-label">${label}</div><select id="f-${v}" multiple placeholder="All">${allowed(v).map(x => `<option>${esc(x)}</option>`).join("")}</select>`).join("");
   FILTERS.forEach(([v]) => {
     if (v === "year") return;
-    tom[v] = new TomSelect(`#f-${v}`, { plugins: ["remove_button"], onChange: vals => { S.filters[v] = vals; S.clicked = {}; refresh(); } });
+    tom[v] = new TomSelect(`#f-${v}`, { plugins: ["remove_button"], onChange: vals => {
+      S.filters[v] = vals; S.clicked = {}; if (!quietFilters) track("explore_filter", `${v} = ${vals.join(" | ") || "All"}`); refresh(); } });
   });
-  document.getElementById("y-from").addEventListener("change", e => { S.yearFrom = +e.target.value; S.clicked = {}; refresh(); });
-  document.getElementById("y-to").addEventListener("change", e => { S.yearTo = +e.target.value; S.clicked = {}; refresh(); });
+  document.getElementById("y-from").addEventListener("change", e => { S.yearFrom = +e.target.value; S.clicked = {}; track("year_range", `${S.yearFrom}-${S.yearTo}`); refresh(); });
+  document.getElementById("y-to").addEventListener("change", e => { S.yearTo = +e.target.value; S.clicked = {}; track("year_range", `${S.yearFrom}-${S.yearTo}`); refresh(); });
   document.getElementById("reset").addEventListener("click", () => {
-    Object.values(tom).forEach(t => t.clear(true)); S.filters = {}; S.clicked = {};
+    track("filters_reset");
+    quietFilters = true; Object.values(tom).forEach(t => t.clear(true)); quietFilters = false; S.filters = {}; S.clicked = {};
     S.yearFrom = years[0]; S.yearTo = years[years.length - 1];
     document.getElementById("y-from").value = S.yearFrom; document.getElementById("y-to").value = S.yearTo;
     refresh();
@@ -261,12 +281,13 @@ const VEGA_OPTS = { actions: false, renderer: "svg", config: {
   font: "Source Sans 3", axis: { labelColor: INK, titleColor: INK, domainColor: INK, tickColor: INK, labelFontSize: 11, titleFontSize: 12, grid: false },
   legend: { labelFontSize: 11, title: null }, view: { stroke: null } } };
 
-function chartClick(view, keys) {
+function chartClick(view, keys, name) {
   view.addEventListener("click", (ev, item) => {
     if (!item || !item.datum || keys.some(k => item.datum[k] == null)) return;
     const c = {}; keys.forEach(k => { c[k] = String(item.datum[k]); });
     const same = JSON.stringify(c) === JSON.stringify(S.clicked);
     S.clicked = same ? {} : c;
+    track("chart_click", `${name}: ${same ? "cleared" : Object.entries(c).map(([k, v]) => `${k} = ${v}`).join("; ")}`);
     renderTable();
   });
 }
@@ -303,7 +324,7 @@ function chartAI(s) {
         encoding: { text: { field: "n" }, color: { condition: { test: `datum.n > ${maxN * 0.55}`, value: "white" }, value: INK } } }
     ]
   };
-  vegaEmbed("#ch-ai", spec, VEGA_OPTS).then(r => chartClick(r.view, ["how_ai", "system_status"]));
+  vegaEmbed("#ch-ai", spec, VEGA_OPTS).then(r => chartClick(r.view, ["how_ai", "system_status"], "ai_status"));
 }
 function chartTrend(s) {
   const years = uniq(D.studies.map(r => r.year)).sort();
@@ -323,7 +344,7 @@ function chartTrend(s) {
         mark: { type: "text", dy: -7, fontSize: 11, color: INK }, encoding: { y: { field: "total", type: "quantitative" }, text: { field: "total" } } }
     ]
   };
-  vegaEmbed("#ch-trend", spec, VEGA_OPTS).then(r => chartClick(r.view, ["year", "design"]));
+  vegaEmbed("#ch-trend", spec, VEGA_OPTS).then(r => chartClick(r.view, ["year", "design"], "trend"));
 }
 function chartCountries(s) {
   const d = distribution(s, "author_country").slice(0, 15).map(r => ({ author_country: r.value, n: r.studies,
@@ -339,7 +360,7 @@ function chartCountries(s) {
       { mark: { type: "text", align: "left", dx: 7, fontSize: 11, color: INK }, encoding: { x: { field: "n", type: "quantitative" }, text: { field: "n" } } }
     ]
   };
-  vegaEmbed("#ch-countries", spec, VEGA_OPTS).then(r => chartClick(r.view, ["author_country"]));
+  vegaEmbed("#ch-countries", spec, VEGA_OPTS).then(r => chartClick(r.view, ["author_country"], "countries"));
 }
 function chartQuartile(s) {
   const d = count(s, ["quartile", "set"]);
@@ -357,7 +378,7 @@ function chartQuartile(s) {
         mark: { type: "text", dy: -7, fontSize: 11, color: INK }, encoding: { y: { field: "total", type: "quantitative" }, text: { field: "total" } } }
     ]
   };
-  vegaEmbed("#ch-quartile", spec, VEGA_OPTS).then(r => chartClick(r.view, ["quartile", "set"]));
+  vegaEmbed("#ch-quartile", spec, VEGA_OPTS).then(r => chartClick(r.view, ["quartile", "set"], "quartile"));
 }
 
 const TABLE_COLS = [C("study_id", "Study", { nowrap: true }), C("first_author", "First author"), C("year", "Year", { nowrap: true }),
@@ -382,7 +403,10 @@ function renderTable() {
       { extend: "csv", text: "CSV", filename: "thesis-corpus-selection", exportOptions: { columns: ":visible" } },
       { extend: "excel", text: "Excel", filename: "thesis-corpus-selection", exportOptions: { columns: ":visible" } }]
   });
-  studiesDT.on("select deselect", showDetails);
+  studiesDT.on("select deselect", (e, dt, type, idx) => {
+    showDetails();
+    if (e.type === "select") track("table_select", studiesDT.rows(idx).data().toArray().map(r => r.study_id).join(", "));
+  });
   showDetails();
 }
 function showDetails() {
@@ -455,7 +479,7 @@ async function ask(q) {
   try {
     const r = await fetch(D.meta.worker_url.replace(/\/$/, "") + "/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: chat.history.slice(-11), plain: document.getElementById("plain").checked })
+      body: JSON.stringify({ messages: chat.history.slice(-11), plain: document.getElementById("plain").checked, sid: SID })
     });
     const j = await r.json().catch(() => ({ error: `The question box answered with status ${r.status}.` }));
     wait.remove();
@@ -483,7 +507,7 @@ function initChat() {
   document.getElementById("chat-input").addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("chat-form").requestSubmit(); }
   });
-  document.getElementById("plain").addEventListener("change", () => { chat.history = []; greet(); });
+  document.getElementById("plain").addEventListener("change", e => { track("plain_toggle", e.target.checked ? "on" : "off"); chat.history = []; greet(); });
 }
 
 /* ------------------------------------------------------------------ start */
@@ -491,6 +515,8 @@ function initChat() {
   const [studies, countries, id, scr, ta, fta, ft, meta] = await Promise.all(
     ["studies", "author_countries", "identified", "screened", "excluded_ta", "assessed", "excluded_ft", "meta"].map(f => loadJSON(f + ".json")));
   D = { studies, countries, lists: { id, scr, ta, fta, ft }, meta };
+  track("page_view", `referrer = ${document.referrer ? new URL(document.referrer).hostname : "direct"}; width = ${window.innerWidth}`);
+  document.querySelectorAll('[data-bs-toggle="tab"]').forEach(b => b.addEventListener("shown.bs.tab", () => track("tab_view", b.textContent.trim())));
   initPrisma();
   initFilters();
   initChat();

@@ -117,6 +117,7 @@
           <textarea id="chat-input" class="form-control" rows="2" maxlength="1500" placeholder="Ask about the studies, or about how the review was done..."></textarea>
           <button class="btn btn-primary" type="submit" id="chat-send">Ask</button>
         </form>
+        <p class="small text-muted mb-0 mt-1">Questions and answers are recorded anonymously to improve this proof of concept (no names, cookies or IP addresses). Please do not type personal information.</p>
       </div></div>
     </div>
   </div>
@@ -133,6 +134,7 @@
       <li>Not yet included: quality appraisal ratings, extracted findings and synthesis results. Until they are added, the context fields of the 16 primary studies in the re-test sample read 'Withheld until re-test'.</li>
       <li>Questions are answered by Claude (model <code>{{MODEL}}</code>, Anthropic) using a fixed menu of analyses and a search over the thesis text. Answers may contain errors; the thesis is the reference.</li>
       <li>Searchable thesis text: chapter 2 and appendices A to J ({{N_PASSAGES}} passages). Held back: {{WITHHELD}}.</li>
+      <li>Usage is recorded anonymously to improve this proof of concept: which tabs, links, filters, charts and exports are used, and the questions asked with their answers. Each visit gets a random identifier that is kept only while the page is open; no cookies, names or IP addresses are stored, only the country reported by Cloudflare.</li>
       <li>The site is a set of static pages on GitHub Pages; the question box runs on a Cloudflare Worker. Source: <a href="https://github.com/toolsforlab-glitch/thesis-companion">github.com/toolsforlab-glitch/thesis-companion</a>.</li>
     </ul>
     <p class="small text-muted mb-0">{{EXPORT_INFO}}</p>
